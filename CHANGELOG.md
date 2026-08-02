@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-08-02
+
+- Rebase sobre el árbol de producción. La 0.2.0 se armó desde un respaldo del repo con
+  cuatro meses de atraso; su código funcionaba contra la API actual, pero no era el
+  fuente operativo. Esta versión parte del fuente real.
+- Sin cambios de API respecto de 0.2.0 para este paquete: la única diferencia entre el
+  respaldo y producción era el prefijo `/v1`, que la 0.2.0 ya emitía.
+- Si vienes de 0.2.0 no hay nada que migrar. Se publica 0.3.0 para que la versión en
+  PyPI corresponda a un commit del repo operativo, y para quedar alineada con
+  `argorix-guardrails-agent` 0.3.0, que sí trae cambios de fondo.
+
 ## 0.2.0 - 2026-08-01
 
 ### Rebranding
