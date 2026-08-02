@@ -3,11 +3,11 @@
 SDK oficial de Python para integrar aplicaciones de IA con el **Argorix Guardrails Runtime**.
 
 ```bash
-pip install argorix
+pip install argorix-guardrails
 ```
 
 > **Rebranding.** Este paquete se llamaba `governanceai`. El nombre `governanceai` sigue
-> publicado como shim de compatibilidad (depende de `argorix` y lo reexporta), pero ya no
+> publicado como shim de compatibilidad (depende de `argorix-guardrails` y lo reexporta), pero ya no
 > recibe features. Ver [Migración desde `governanceai`](#migración-desde-governanceai).
 
 ## API cubierta
@@ -200,7 +200,7 @@ a un token específico queda pendiente.
 
 ```bash
 pip uninstall governanceai
-pip install argorix
+pip install argorix-guardrails
 ```
 
 | Antes | Ahora |

@@ -18,7 +18,7 @@ classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Operating System :: OS Independent",
 ]
-dependencies = ["argorix>=0.2.0"]
+dependencies = ["argorix-guardrails>=0.2.0"]
 
 [project.urls]
 Homepage = "https://github.com/argorixlabs/argorix-python"

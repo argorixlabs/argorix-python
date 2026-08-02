@@ -3,7 +3,7 @@
 ## 0.2.0 - 2026-08-01
 
 - Deprecated in favour of `argorix` following the Governance AI → Argorix rebrand.
-- Replaced the implementation with a thin shim that depends on `argorix>=0.2.0` and
+- Replaced the implementation with a thin shim that depends on `argorix-guardrails>=0.2.0` and
   re-exports it, so `import governanceai` and `import governance_guardrails_sdk` keep
   working unchanged.
 - Importing the package now emits a `DeprecationWarning` with migration instructions.

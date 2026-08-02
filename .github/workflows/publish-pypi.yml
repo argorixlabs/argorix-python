@@ -1,10 +1,10 @@
 name: Publish PyPI Package
 
-# Publishes `argorix` on a `v*` tag. The deprecated `governanceai` shim is published
+# Publishes `argorix-guardrails` on a `v*` tag. The deprecated `governanceai` shim is published
 # separately by publish-pypi-compat.yml, since it only changes on a rebrand-level release.
 #
 # Requires PyPI trusted publishing configured for this repository:
-#   PyPI > argorix > Publishing > Add a new pending publisher
+#   PyPI > argorix-guardrails > Publishing > Add a new pending publisher
 #     owner: argorixlabs / repo: argorix-python
 #     workflow: publish-pypi.yml / environment: pypi
 on:
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/argorix
+      url: https://pypi.org/p/argorix-guardrails
     permissions:
       contents: read
       id-token: write

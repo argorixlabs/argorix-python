@@ -13,7 +13,7 @@ from argorix import (  # noqa: F401
 
 warnings.warn(
     "The 'governance_guardrails_sdk' package is deprecated after the Argorix rebrand. "
-    "Run 'pip install argorix' and import 'argorix' instead.",
+    "Run 'pip install argorix-guardrails' and import 'argorix' instead.",
     DeprecationWarning,
     stacklevel=2,
 )

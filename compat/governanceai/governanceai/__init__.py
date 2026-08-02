@@ -23,7 +23,7 @@ from argorix import (  # noqa: F401
 
 warnings.warn(
     "The 'governanceai' package is deprecated after the Argorix rebrand. "
-    "Run 'pip install argorix' and replace 'import governanceai' with 'import argorix'. "
+    "Run 'pip install argorix-guardrails' and replace 'import governanceai' with 'import argorix'. "
     "This shim will stop receiving updates.",
     DeprecationWarning,
     stacklevel=2,

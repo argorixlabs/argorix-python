@@ -1,7 +1,7 @@
 # governanceai (deprecated)
 
 Governance AI is now **Argorix**. This package has been renamed to
-[`argorix`](https://pypi.org/project/argorix/).
+[`argorix-guardrails`](https://pypi.org/project/argorix-guardrails/).
 
 `governanceai` 0.2.0 contains no implementation of its own. It depends on `argorix` and
 re-exports it, so existing code keeps running while you migrate. Importing it emits a
@@ -11,7 +11,7 @@ re-exports it, so existing code keeps running while you migrate. Importing it em
 
 ```bash
 pip uninstall governanceai
-pip install argorix
+pip install argorix-guardrails
 ```
 
 ```diff
@@ -30,5 +30,5 @@ packages and take the same arguments.
 available as aliases inside `argorix` itself, so an import-only change is enough to get
 started; renaming the symbols can follow later.
 
-See the [`argorix` README](https://pypi.org/project/argorix/) for the full API,
+See the [`argorix-guardrails` README](https://pypi.org/project/argorix-guardrails/) for the full API,
 including the streaming evaluation endpoint added in 0.2.0.
