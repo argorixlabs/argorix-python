@@ -6,6 +6,7 @@ from .models import (
     EffectiveScope,
     GuardrailsDecision,
     GuardrailsEvaluation,
+    GuardrailsEvaluatorError,
     GuardrailsFinding,
     GuardrailsState,
 )
@@ -31,6 +32,7 @@ __all__ = [
     "GovernanceGuardrailsClient",
     "GuardrailsDecision",
     "GuardrailsEvaluation",
+    "GuardrailsEvaluatorError",
     "GuardrailsFinding",
     "GuardrailsState",
     "HttpTransport",

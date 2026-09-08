@@ -187,6 +187,114 @@ class EvaluateTests(ArgorixClientTestCase):
 
         self.assertEqual(RuntimeHandler.requests[0]["payload"]["policy_id"], "policy-prod")
 
+    def test_evaluate_exposes_the_decision_contract(self) -> None:
+        RuntimeHandler.responses = [
+            (
+                200,
+                {
+                    **EVALUATE_BODY,
+                    "decision": "deny",
+                    "outcome": "policy_match",
+                    "reason_code": "policy:deny",
+                    "reason": "Blocked because a critical finding matched.",
+                    "event_id": "evt-1",
+                    "request_id": "req-1",
+                    "fail_closed": False,
+                    "degraded": False,
+                    "errors": [],
+                    "output_text": "",
+                    "runtime_evidence": {"decision": "DENY", "model": {"invoked": False}},
+                },
+            )
+        ]
+        client = self.build_client(max_retries=0)
+
+        decision = client.evaluate("prompt")
+
+        self.assertEqual(decision.decision, "deny")
+        self.assertEqual(decision.outcome, "policy_match")
+        self.assertEqual(decision.reason_code, "policy:deny")
+        self.assertEqual(decision.request_id, "req-1")
+        self.assertTrue(decision.policy_applied)
+        self.assertFalse(decision.transformed)
+        self.assertFalse(decision.runtime_evidence["model"]["invoked"])
+
+    def test_a_transform_reports_the_text_changed(self) -> None:
+        RuntimeHandler.responses = [
+            (
+                200,
+                {
+                    **EVALUATE_BODY,
+                    "allowed": True,
+                    "decision": "transform",
+                    "outcome": "policy_match",
+                    "reason_code": "policy:transform",
+                    "output_text": "mi correo es [REDACTED_EMAIL]",
+                },
+            )
+        ]
+        client = self.build_client(max_retries=0)
+
+        decision = client.evaluate("mi correo es alguien@example.com")
+
+        self.assertTrue(decision.allowed)
+        self.assertTrue(decision.transformed)
+        self.assertEqual(decision.output_text, "mi correo es [REDACTED_EMAIL]")
+
+    def test_an_absent_policy_is_an_allow_not_a_block(self) -> None:
+        RuntimeHandler.responses = [
+            (
+                200,
+                {
+                    **EVALUATE_BODY,
+                    "allowed": True,
+                    "decision": "allow",
+                    "outcome": "policy_not_applicable",
+                    "reason_code": "policy:not_applicable",
+                    "findings": [],
+                    "runtime_evidence": None,
+                },
+            )
+        ]
+        client = self.build_client(max_retries=0)
+
+        decision = client.evaluate("prompt")
+
+        self.assertTrue(decision.allowed)
+        self.assertFalse(decision.policy_applied)
+        self.assertEqual(decision.reason_code, "policy:not_applicable")
+        self.assertIsNone(decision.runtime_evidence)
+
+    def test_evidence_descriptors_are_sent_and_omitted_when_unset(self) -> None:
+        RuntimeHandler.responses = [(200, EVALUATE_BODY), (200, EVALUATE_BODY)]
+        client = self.build_client(max_retries=0)
+
+        client.evaluate(
+            "prompt",
+            agent_id="industry_support",
+            endpoint="/industry/assistant",
+            step={"type": "llm", "name": "industry.request"},
+            actor={"type": "human", "id": "presenter"},
+            model={"provider": "openai", "name": "gpt-4.1-mini"},
+            request_id="req-industry-1",
+            include_evidence=True,
+        )
+        client.evaluate("prompt")
+
+        described = RuntimeHandler.requests[0]["payload"]
+        self.assertEqual(described["agent_id"], "industry_support")
+        self.assertEqual(described["endpoint"], "/industry/assistant")
+        self.assertEqual(described["step"], {"type": "llm", "name": "industry.request"})
+        self.assertEqual(described["model"], {"provider": "openai", "name": "gpt-4.1-mini"})
+        self.assertEqual(described["request_id"], "req-industry-1")
+        self.assertTrue(described["include_evidence"])
+
+        # Sin descriptores el cuerpo no los menciona, para que un servidor
+        # anterior a este contrato lo siga aceptando.
+        plain = RuntimeHandler.requests[1]["payload"]
+        for key in ("agent_id", "endpoint", "step", "actor", "model", "include_evidence"):
+            self.assertNotIn(key, plain)
+
 
 class InstallAndHeartbeatTests(ArgorixClientTestCase):
     def test_install_returns_typed_state(self) -> None:

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-09-08
+
+- El shim pasa a depender de `argorix-guardrails>=0.4.0`, que expone la decision completa
+  (`decision`, `outcome`, `reason_code`, `runtime_evidence`) ademas de `allowed`.
+- Las 0.2.0 y 0.3.0 se prepararon pero nunca se publicaron en PyPI: quien instale
+  `governanceai` sigue recibiendo la 0.1.0 anterior al rebranding, no el shim.
+
 ## 0.2.0 - 2026-08-01
 
 - Deprecated in favour of `argorix` following the Governance AI → Argorix rebrand.

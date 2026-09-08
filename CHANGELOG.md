@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 - 2026-09-08
+
+### Contrato de decision de Classic Guardrails
+
+Aditivo: nada de lo que ya funcionaba cambia de forma. `GuardrailsDecision` expone
+ahora la decision completa en lugar de solo `allowed`:
+
+- `decision` (`allow` / `transform` / `deny`), con las propiedades `transformed` y
+  `policy_applied` para los dos casos que `allowed` no distingue: un texto que paso
+  *modificado*, y una politica que nunca llego a correr.
+- `outcome`, `reason_code` y `reason`: por que se llego a esa decision. La ausencia de
+  politica aplicable es `policy_not_applicable` y siempre permite; un evaluador caido es
+  `evaluator_error` y solo deniega si la aplicacion esta configurada fail-closed.
+- `event_id`, `request_id`, `fail_closed`, `degraded`, `errors` y `runtime_evidence`
+  (el registro firmado de la decision, cuando el servidor lo adjunta).
+
+`evaluate()` y `evaluate_stream()` aceptan descriptores opcionales que viajan a la
+evidencia y no cambian el veredicto: `request_id`, `agent_id`, `endpoint`, `step`,
+`actor`, `model`, mas `include_evidence` para pedir el recibo tambien en un `allow`.
+Se omiten del cuerpo cuando no se pasan, asi que un servidor anterior a este contrato
+sigue aceptando el request.
+
+
 ## 0.3.0 - 2026-08-02
 
 - Rebase sobre el árbol de producción. La 0.2.0 se armó desde un respaldo del repo con

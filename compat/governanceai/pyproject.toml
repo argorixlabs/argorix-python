@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "governanceai"
-version = "0.3.0"
+version = "0.4.0"
 description = "Deprecated: renamed to argorix. Compatibility shim for the Argorix Python SDK."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,7 +18,7 @@ classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Operating System :: OS Independent",
 ]
-dependencies = ["argorix-guardrails>=0.3.0"]
+dependencies = ["argorix-guardrails>=0.4.0"]
 
 [project.urls]
 Homepage = "https://github.com/argorixlabs/argorix-python"

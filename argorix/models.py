@@ -103,8 +103,35 @@ class EffectiveScope:
 
 
 @dataclass
+class GuardrailsEvaluatorError(_AttrMapping):
+    """A validator that could not answer. Never a finding."""
+
+    id: str
+    title: str
+    reason: str
+    evaluation_engine: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> GuardrailsEvaluatorError:
+        return cls(
+            id=str(payload.get("id", "")),
+            title=str(payload.get("title", "")),
+            reason=str(payload.get("reason", "")),
+            evaluation_engine=(
+                str(payload["evaluation_engine"]) if payload.get("evaluation_engine") else None
+            ),
+        )
+
+
+@dataclass
 class GuardrailsDecision(_RawMapping):
-    """Outcome of a classic guardrails evaluation."""
+    """Outcome of a classic guardrails evaluation.
+
+    ``allowed`` answers "may this continue"; :attr:`decision` answers "with what
+    text", and :attr:`outcome` answers "on what basis". They are separate because
+    a policy that never ran and a policy that ran and found nothing both allow,
+    and only :attr:`outcome` tells them apart.
+    """
 
     allowed: bool
     output_text: str
@@ -120,11 +147,38 @@ class GuardrailsDecision(_RawMapping):
     app_number: int | None = None
     repository: str | None = None
     server_time: str | None = None
+    #: ``allow``, ``transform`` or ``deny``.
+    decision: str = "allow"
+    #: ``policy_match``, ``policy_not_applicable``, ``evaluator_error``,
+    #: ``configuration_error`` or ``authentication_error``.
+    outcome: str = "policy_match"
+    reason_code: str = ""
+    reason: str = ""
+    event_id: str = ""
+    request_id: str = ""
+    #: True only when a denial came from an evaluator failure under an
+    #: explicitly fail-closed policy.
+    fail_closed: bool = False
+    #: True when the evaluation completed with less engine than configured.
+    degraded: bool = False
+    errors: list[GuardrailsEvaluatorError] = field(default_factory=list)
+    #: Signed record of the decision, when the server attached one.
+    runtime_evidence: dict[str, Any] | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
     def blocked(self) -> bool:
         return not self.allowed
+
+    @property
+    def transformed(self) -> bool:
+        """The text changed. Use :attr:`output_text`, not what was sent."""
+        return self.decision == "transform"
+
+    @property
+    def policy_applied(self) -> bool:
+        """An applicable validator actually ran on this request."""
+        return self.outcome == "policy_match"
 
     @property
     def highest_severity(self) -> GuardrailsSeverity | None:
@@ -168,6 +222,24 @@ class GuardrailsDecision(_RawMapping):
             app_number=int(app_number) if isinstance(app_number, (int, str)) and str(app_number).strip().isdigit() else None,
             repository=str(payload["repository"]) if payload.get("repository") else None,
             server_time=str(payload["server_time"]) if payload.get("server_time") else None,
+            decision=str(payload.get("decision") or ("deny" if not payload.get("allowed", True) else "allow")),
+            outcome=str(payload.get("outcome") or "policy_match"),
+            reason_code=str(payload.get("reason_code") or ""),
+            reason=str(payload.get("reason") or ""),
+            event_id=str(payload.get("event_id") or ""),
+            request_id=str(payload.get("request_id") or ""),
+            fail_closed=bool(payload.get("fail_closed", False)),
+            degraded=bool(payload.get("degraded", False)),
+            errors=[
+                GuardrailsEvaluatorError.from_payload(item)
+                for item in (payload.get("errors") or [])
+                if isinstance(item, dict)
+            ],
+            runtime_evidence=(
+                dict(payload["runtime_evidence"])
+                if isinstance(payload.get("runtime_evidence"), dict)
+                else None
+            ),
             raw=dict(payload),
         )
 

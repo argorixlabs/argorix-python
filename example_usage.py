@@ -3,7 +3,7 @@
 Run with:
     ARGORIX_API_URL=https://api.argorix.com \
     ARGORIX_APP_NUMBER=123456 \
-    ARGORIX_APP_API_KEY=ax_live_replace_me \
+    ARGORIX_APP_API_KEY=ga_live_replace_me \
     python example_usage.py
 """
 

@@ -202,8 +202,15 @@ class ArgorixClient:
         tool_calls: list[dict[str, Any]] | None,
         metadata: dict[str, Any] | None,
         include_telemetry: bool,
+        request_id: str | None = None,
+        agent_id: str | None = None,
+        endpoint: str | None = None,
+        step: dict[str, Any] | None = None,
+        actor: dict[str, Any] | None = None,
+        model: dict[str, Any] | None = None,
+        include_evidence: bool = False,
     ) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "app_number": self.app_number,
             "policy_id": policy_id or self.default_policy_id,
             "mode": mode,
@@ -213,6 +220,21 @@ class ArgorixClient:
             "metadata": metadata or {},
             "telemetry": self._build_telemetry() if include_telemetry else None,
         }
+        # Descriptores de la decision: viajan a la evidencia firmada y no
+        # cambian el veredicto. Se omiten cuando no se pasan para que un
+        # servidor anterior a este contrato siga aceptando el cuerpo.
+        optional = {
+            "request_id": request_id,
+            "agent_id": agent_id,
+            "endpoint": endpoint,
+            "step": step,
+            "actor": actor,
+            "model": model,
+        }
+        payload.update({key: value for key, value in optional.items() if value is not None})
+        if include_evidence:
+            payload["include_evidence"] = True
+        return payload
 
     def _record_decision_telemetry(self, *, allowed: bool, latency_ms: float) -> None:
         self._requests_total += 1
@@ -230,9 +252,34 @@ class ArgorixClient:
         tool_calls: list[dict[str, Any]] | None = None,
         metadata: dict[str, Any] | None = None,
         include_telemetry: bool = True,
+        request_id: str | None = None,
+        agent_id: str | None = None,
+        endpoint: str | None = None,
+        step: dict[str, Any] | None = None,
+        actor: dict[str, Any] | None = None,
+        model: dict[str, Any] | None = None,
+        include_evidence: bool = False,
     ) -> GuardrailsDecision:
-        """Evaluate text (and optional tool calls) against the active guardrails."""
+        """Evaluate text (and optional tool calls) against the active guardrails.
+
+        Read :attr:`GuardrailsDecision.decision`, not only ``allowed``: ``allow``
+        and ``transform`` both allow, but ``transform`` means the text changed
+        and ``output_text`` is the one to use. On ``deny`` the text is withheld.
+
+        The descriptive arguments -- ``agent_id``, ``endpoint``, ``step``,
+        ``actor``, ``model`` -- do not change the verdict. They travel into the
+        signed evidence record, which marks them as declared by the caller.
+        """
         started = time.perf_counter()
+        evidence_fields = {
+            "request_id": request_id,
+            "agent_id": agent_id,
+            "endpoint": endpoint,
+            "step": step,
+            "actor": actor,
+            "model": model,
+            "include_evidence": include_evidence,
+        }
         payload = self._transport.request_json(
             "POST",
             f"{API_PREFIX}/guardrails/evaluate",
@@ -244,6 +291,7 @@ class ArgorixClient:
                 tool_calls=tool_calls,
                 metadata=metadata,
                 include_telemetry=include_telemetry,
+                **evidence_fields,
             ),
         )
         decision = GuardrailsDecision.from_payload(payload, fallback_text=text)
@@ -266,12 +314,30 @@ class ArgorixClient:
         tool_calls: list[dict[str, Any]] | None = None,
         metadata: dict[str, Any] | None = None,
         include_telemetry: bool = True,
+        request_id: str | None = None,
+        agent_id: str | None = None,
+        endpoint: str | None = None,
+        step: dict[str, Any] | None = None,
+        actor: dict[str, Any] | None = None,
+        model: dict[str, Any] | None = None,
+        include_evidence: bool = False,
     ) -> Iterator[StreamEvent]:
         """Stream an evaluation over SSE, yielding ``start``, ``result``, ``end`` or ``error``.
 
-        The stream is lazy: nothing is sent until the iterator is consumed.
+        Same request body and same decision semantics as :meth:`evaluate`. The
+        stream is lazy: nothing is sent until the iterator is consumed. An
+        ``error`` event is not a verdict -- nothing was decided.
         """
         started = time.perf_counter()
+        evidence_fields = {
+            "request_id": request_id,
+            "agent_id": agent_id,
+            "endpoint": endpoint,
+            "step": step,
+            "actor": actor,
+            "model": model,
+            "include_evidence": include_evidence,
+        }
         recorded = False
         events = self._transport.stream_sse(
             f"{API_PREFIX}/guardrails/evaluate/stream",
@@ -283,6 +349,7 @@ class ArgorixClient:
                 tool_calls=tool_calls,
                 metadata=metadata,
                 include_telemetry=include_telemetry,
+                **evidence_fields,
             ),
         )
         for event in events:
